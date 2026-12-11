@@ -1,0 +1,14 @@
+/* ===== ATMOSPHERIC PETALS AND SMOKE ===== */
+(()=>{const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;if(reduced)return;
+const canvas=document.getElementById("petals"),ctx=canvas.getContext("2d"),mist=document.getElementById("mist"),mctx=mist.getContext("2d");
+let w,h,dpr,petals=[],puffs=[],lastSpawn=0,lastPointer=null,lastFrame=0,hidden=document.hidden;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;[canvas,mist].forEach(c=>{c.width=w*dpr;c.height=h*dpr;c.style.width=w+"px";c.style.height=h+"px";});ctx.setTransform(dpr,0,0,dpr,0,0);mctx.setTransform(dpr,0,0,dpr,0,0);}
+addEventListener("resize",resize);resize();
+function spawn(){for(let i=0,n=1+Math.floor(Math.random()*3);i<n&&petals.length<40;i++)petals.push({x:Math.random()*w,y:-25-Math.random()*50,size:5+Math.random()*9,speed:45+Math.random()*50,phase:Math.random()*7,rot:Math.random()*6,spin:(Math.random()-.5)*1.2,shade:Math.random()});}
+function drawPetal(p){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(Math.cos(p.phase)*.75+.25,1);const g=ctx.createLinearGradient(-p.size,0,p.size,p.size);g.addColorStop(0,p.shade>.5?"#171018":"#260e18");g.addColorStop(.55,"#080709");g.addColorStop(1,"#6d4650");ctx.fillStyle=g;ctx.strokeStyle="rgba(190,165,175,.22)";ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(0,-p.size);ctx.bezierCurveTo(p.size*1.2,-p.size*.4,p.size,p.size*.8,0,p.size);ctx.bezierCurveTo(-p.size,p.size*.5,-p.size*1.2,-p.size*.4,0,-p.size);ctx.fill();ctx.stroke();ctx.restore();}
+function pointer(e){const x=e.clientX,y=e.clientY;if(lastPointer){const dx=x-lastPointer.x,dy=y-lastPointer.y,dist=Math.hypot(dx,dy);for(let i=0;i<Math.min(12,Math.floor(dist/16));i++){const t=i/Math.max(1,Math.floor(dist/16));if(puffs.length<140)puffs.push({x:lastPointer.x+dx*t,y:lastPointer.y+dy*t,age:0,life:2+Math.random()*2,size:24+Math.random()*30,phase:Math.random()*6,rot:Math.random()*6});}}lastPointer={x,y};}
+addEventListener("pointermove",pointer,{passive:true});
+function frame(t){if(hidden)return;const dt=Math.min((t-lastFrame)/1000||0,.04);lastFrame=t;ctx.clearRect(0,0,w,h);mctx.clearRect(0,0,w,h);if(t-lastSpawn>2000+Math.random()*2500){spawn();lastSpawn=t}petals=petals.filter(p=>p.y<h+30);for(const p of petals){p.y+=p.speed*dt;p.x+=Math.sin(t/900+p.phase)*22*dt;p.phase+=dt*2;p.rot+=p.spin*dt;drawPetal(p)}
+puffs=puffs.filter(p=>p.age<p.life);for(const p of puffs){p.age+=dt;const k=p.age/p.life,fade=Math.min(1,k*5,(1-k)*4);p.x+=Math.sin(t/900+p.phase)*7*dt;p.y-=5*dt;const s=p.size*(.7+k*.8);const g=mctx.createRadialGradient(p.x,p.y,0,p.x,p.y,s);g.addColorStop(0,`rgba(18,17,21,${.12*fade})`);g.addColorStop(1,"rgba(18,17,21,0)");mctx.fillStyle=g;mctx.beginPath();mctx.arc(p.x,p.y,s,0,Math.PI*2);mctx.fill()}requestAnimationFrame(frame)}
+document.addEventListener("visibilitychange",()=>{hidden=document.hidden;if(!hidden){lastFrame=performance.now();requestAnimationFrame(frame)}});requestAnimationFrame(frame);
+})();
